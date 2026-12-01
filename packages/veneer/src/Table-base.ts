@@ -1,5 +1,5 @@
 // Per-instance table state and column access.
-import { derived, state, untrack, type State } from '@kerf-js/core'
+import { DEV, derived, state, untrack, type State } from '@kerf-js/core'
 import { uid } from '@kerf-js/veneer-core'
 import type { Column, TableProps, TableSort } from './Table-types'
 
@@ -21,8 +21,21 @@ export function tableBase<T>(input: TableProps<T>) {
     )
   const read = (c: Column<T>, r: T) => (c.value ? c.value(r) : (r as Record<string, unknown>)[c.id])
   const named = derived(() => cols.value.find((c) => c.rowHeader) ?? cols.value[0])
-  const title = (r: T) =>
-    String((read(named.value!, r) as string | number | null | undefined) ?? '')
+  let warnedTitle = false
+  // A row's name in labels ("Details for …"): the row-header column's text, else the row key, never "[object Object]".
+  const title = (r: T) => {
+    const v = read(named.value!, r)
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean') {
+      return String(v)
+    }
+    if (DEV && v != null && !warnedTitle) {
+      warnedTitle = true
+      console.warn(
+        `[veneer] Table: the row's name column "${named.value!.id}" reads a ${typeof v}; give it a value() that returns text. Labels use the row key meanwhile.`,
+      )
+    }
+    return keyOf(r)
+  }
 
   const typed = untrack(() => input.query) ?? state('')
   const order = untrack(() => input.sort) ?? state<TableSort | undefined>(undefined)
@@ -74,6 +87,28 @@ export function tableBase<T>(input: TableProps<T>) {
  * container they ask (table.css). Decided once, not with `data-phone`: a container that came and went with its own
  * width would chase itself.
  */
+/**
+ * Where a fold earns its expander (expand-cell CSS reads it): the table width below which a priority column hides,
+ * 1000 with a priority-3 column, 760 with only priority 2. None when `expand` adds its own content: then always.
+ */
+export const foldWidth = (input: {
+  expand?: unknown
+  columns: readonly { priority?: 2 | 3 | undefined }[]
+}) =>
+  untrack(() =>
+    input.expand !== undefined
+      ? undefined
+      : input.columns.some((c) => c.priority === 3)
+        ? '1000'
+        : input.columns.some((c) => c.priority === 2)
+          ? '760'
+          : undefined,
+  )
+
+/** Present when phone cards hide a column (`card: 'hide'`), so a card's fold still has something to show. */
+export const foldsCards = (input: { columns: readonly { card?: string | undefined }[] }) =>
+  untrack(() => input.columns.some((c) => c.card === 'hide')) ? '' : undefined
+
 export const contained = (input: {
   phone?: 'cards' | 'columns' | undefined
   columns: readonly { priority?: 2 | 3 | undefined }[]

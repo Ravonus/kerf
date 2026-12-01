@@ -197,6 +197,63 @@ test('expand can keep the default fields and add after them', async () => {
   )
 })
 
+test('the expander shows only where a column folds: the table says the width, the fold lists only folded fields', async () => {
+  const at = (cols: Column<P>[], extra?: object) =>
+    render(() => <Table caption="P" rows={rows} columns={cols} picker={false} {...extra} />).container
+  // no priority column and no expand: nothing folds, so no expander at all
+  expect(at(columns).querySelector('[data-part="expand"]')).toBeNull()
+  // priority 3 hides under 1000px, so the expander is hidden at and above it (table.css reads data-fold)
+  const three = at([columns[0]!, { ...columns[1]!, priority: 3 }])
+  expect(box(three).getAttribute('data-fold')).toBe('1000')
+  expect(three.querySelector('thead [data-fold-cell]')).not.toBeNull()
+  expect(three.querySelector('tr[data-id="a"] td:has(> [data-part="expand"])')!.hasAttribute('data-fold-cell')).toBe(true)
+  // only priority 2: it hides under 760px
+  expect(box(at([columns[0]!, { ...columns[1]!, priority: 2 }])).getAttribute('data-fold')).toBe('760')
+  // phone cards show priority cells; a card-hidden column keeps the fold on a card
+  const cards = at([columns[0]!, { ...columns[1]!, priority: 2, card: 'hide' }])
+  expect(box(cards).hasAttribute('data-fold-cards')).toBe(true)
+  expect(box(three).hasAttribute('data-fold-cards')).toBe(false)
+  // expand adds content of its own: the expander stays at every width
+  const own = at([columns[0]!, { ...columns[1]!, priority: 3 }], { expand: (r: P) => <p>About {r.name}</p> })
+  expect(box(own).hasAttribute('data-fold')).toBe(false)
+  // the fold marks each field with the width that shows it in the row, so the row's own figures aren't repeated
+  const expand = three.querySelector<HTMLElement>('tr[data-id="a"] [data-part="expand"]')!
+  expand.click()
+  await flush()
+  const detail = three.querySelector(`#${expand.getAttribute('aria-controls')}`)!
+  expect(detail.hasAttribute('data-fold-cell')).toBe(true)
+  const fields = [...detail.querySelectorAll('[data-fold-field]')].map((f) => [
+    f.querySelector('dt')!.textContent,
+    f.getAttribute('data-fold-field'),
+  ])
+  expect(fields).toEqual([
+    ['Project', 'row'],
+    ['Budget', 'p3'],
+  ])
+})
+
+test('a row whose name column reads an object is labelled by its key, never "[object Object]"', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const { container: c } = render(() => (
+    <Table
+      caption="P"
+      rows={rows}
+      columns={[
+        { id: 'name', header: 'Project', rowHeader: true, value: (r) => ({ label: r.name }), cell: (r) => r.name },
+        { ...columns[1]!, priority: 3 },
+      ]}
+      selection
+      picker={false}
+    />
+  ))
+  const label = c.querySelector('tr[data-id="a"] [data-part="expand"]')!.getAttribute('aria-label')
+  expect(label).toBe('Details for a')
+  expect(c.querySelector('tr[data-id="a"] input')!.getAttribute('aria-label')).toBe('Select a')
+  expect(warn).toHaveBeenCalledTimes(1)
+  expect(String(warn.mock.calls[0]![0])).toContain('"name"')
+  warn.mockRestore()
+})
+
 test('details="sheet": in place when wide, in a sheet when narrow, Escape returns focus', async () => {
   const { container: c } = render(() => (
     <Table

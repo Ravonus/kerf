@@ -31,7 +31,7 @@ export function tableBody<T>({
         Array.from({ length: SKELETON_ROWS }, (_, n) => n).map((n) => (
           <tr key={n} role="row">
             {sel && <td role="cell" data-part="select"></td>}
-            {hasDetails && <td role="cell"></td>}
+            {hasDetails && <td role="cell" data-fold-cell></td>}
             {cols.value.map((col) => (
               <td key={col.id} role="cell" data-col={col.id} data-priority={col.priority}>
                 <span

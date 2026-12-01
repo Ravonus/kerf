@@ -392,10 +392,10 @@
    columns (Table marks itself data-contain, for as long as it lives). Without one around it a container query
    matches nothing, and a phone kept the desktop table. A table that uses neither pays for no container. The full
    inline size keeps one in a row from collapsing, since a container's width can't come from its content. */
-:where([data-scope="table"]:is([data-phone="cards"], [data-contain])) { container-type: inline-size; inline-size: 100%; }
+:where([data-scope="table"]:is([data-phone="cards"], [data-contain])) { container: veneer-table / inline-size; inline-size: 100%; }
 
 /* -- responsive: priority columns (all modes) --------------------------------
-   data-priority="2" hides under 1000px of table width, "3" under 760px.
+   data-priority="3" hides under 1000px of table width, "2" under 760px.
    Hidden fields stay reachable: the row's expand/detail sheet lists them. */
 @container (max-width: 999.98px) { :where([data-scope="table"] [data-priority="3"]) { display: none; } }
 @container (max-width: 759.98px) { :where([data-scope="table"] [data-priority="2"]) { display: none; } }
@@ -451,6 +451,23 @@
 }
 :where([data-scope="table"] [data-part="sortbar"]) { display: none; align-items: center; gap: var(--veneer-space-related); font-size: var(--veneer-text-caption-size); color: var(--veneer-color-text-subtle); }
 @container (max-width: 599.98px) { :where([data-scope="table"] [data-part="sortbar"]) { display: flex; } }
+
+/* The fold earns its expander only while the row hides something. Table marks data-fold with the width below which
+   a priority column hides (none when `expand` adds content: always shown) and data-fold-cards when phone cards hide a
+   column. The fold's fields list only what the row isn't showing at the current width; they sit in a desc list, its
+   own container, so these ask the table by name, and hide a field's dt/dd since the list shows each div as contents.
+   Hide-only rules, after the card layout, so nothing here re-displays a cell. */
+@container veneer-table (min-width: 1000px) { :where([data-scope="table"][data-fold] [data-fold-cell]) { display: none; } }
+@container veneer-table (min-width: 760px) { :where([data-scope="table"][data-fold="760"] [data-fold-cell]) { display: none; } }
+@container veneer-table (max-width: 599.98px) {
+  :where([data-scope="table"][data-phone="cards"][data-fold]:not([data-fold-cards]) [data-fold-cell]) { display: none; }
+  :where([data-scope="table"][data-phone="cards"] [data-fold-field^="p"]:not([data-fold-card]) > *) { display: none; }
+}
+:where([data-scope="table"] [data-fold-field="row"]:not([data-fold-card]) > *) { display: none; }
+:where([data-scope="table"]:not([data-phone="cards"]) [data-fold-field="row"][data-fold-card] > *) { display: none; }
+@container veneer-table (min-width: 600px) { :where([data-scope="table"] [data-fold-field="row"][data-fold-card] > *) { display: none; } }
+@container veneer-table (min-width: 1000px) { :where([data-scope="table"] [data-fold-field="p3"] > *) { display: none; } }
+@container veneer-table (min-width: 760px) { :where([data-scope="table"] [data-fold-field="p2"] > *) { display: none; } }
 
 /* -- tablet: detail sheet (fewer columns; the row opens every field) ------- */
 :where([data-scope="table"] [data-part="sheet"]) {

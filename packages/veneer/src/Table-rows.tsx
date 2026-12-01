@@ -40,7 +40,11 @@ export function tableFields<T>(row: () => T, ctx: () => Ctx<T>) {
     <dl data-scope="desc">
       <For each={columns.value} by={(column) => column.id}>
         {(column) => (
-          <div>
+          // which width shows this column in the row, so the fold lists only what the row isn't showing (table.css)
+          <div
+            data-fold-field={column().priority ? `p${column().priority}` : 'row'}
+            data-fold-card={column().card === 'hide' ? '' : undefined}
+          >
             <dt>{column().header}</dt>
             <dd>{(column().cell ?? ((value: T) => ctx().read(column(), value)))(row())}</dd>
           </div>
@@ -207,7 +211,7 @@ export function tableRow<T>(row: () => T, ctx: () => Ctx<T>) {
           </td>
         )}
         {ctx().details && (
-          <td role="cell" style="padding-inline:4px">
+          <td role="cell" data-fold-cell style="padding-inline:4px">
             <button
               type="button"
               data-part="expand"
@@ -225,7 +229,7 @@ export function tableRow<T>(row: () => T, ctx: () => Ctx<T>) {
         </For>
       </tr>
       {mounted.value && (
-        <tr data-part="detail" role="row" id={detail()}>
+        <tr data-part="detail" role="row" id={detail()} data-fold-cell>
           <td role="cell" colspan={ctx().span()}>
             <div data-part="slide" data-closing={opened() ? undefined : ''}>
               <div>

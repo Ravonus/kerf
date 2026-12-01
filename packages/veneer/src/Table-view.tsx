@@ -9,7 +9,7 @@ import { tableToolbar } from './Table-toolbar'
 import { tableSortbar } from './Table-sortbar'
 import { tableBulk, tableFooter } from './Table-actions'
 import type { TableRender } from './Table-model'
-import { contained } from './Table-base'
+import { contained, foldWidth, foldsCards } from './Table-base'
 
 /** Render the table under the caller's owner. */
 export const tableView: TableRender = (m) => {
@@ -25,6 +25,8 @@ export const tableView: TableRender = (m) => {
       data-scope="table"
       data-phone={shape.value}
       data-contain={contained(input)}
+      data-fold={foldWidth(input)}
+      data-fold-cards={foldsCards(input)}
       data-state={phase.value}
       data-density={input.density}
       id={id}
@@ -63,7 +65,7 @@ export const tableView: TableRender = (m) => {
                 </th>
               )}
               {hasDetails && (
-                <th role="columnheader" scope="col" style="inline-size:1px;padding-inline:4px">
+                <th role="columnheader" scope="col" data-fold-cell style="inline-size:1px;padding-inline:4px">
                   <span data-part="sr-only">Details</span>
                 </th>
               )}
