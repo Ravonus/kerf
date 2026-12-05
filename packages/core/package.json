@@ -86,7 +86,8 @@
     },
     "./vite": "./vite.mjs",
     "./compiler": "./compiler.cjs",
-    "./media-browser": "./src/media-browser.ts"
+    "./media-browser": "./src/media-browser.ts",
+    "./extension": "./vite/extension.mjs"
   },
   "publishConfig": {
     "access": "public"
