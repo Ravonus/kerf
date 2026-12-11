@@ -1401,3 +1401,22 @@ The source is in [`packages/core`](https://github.com/Ravonus/kerf/tree/main/pac
 ## License
 
 [MIT](https://github.com/Ravonus/kerf/blob/main/LICENSE)
+
+### Browser extensions
+
+Use the normal Kerf TSX compiler for extension pages. Add the MV3 packaging plugin to your Vite config:
+
+```js
+import kerf from '@kerf-js/core/vite'
+import { browserExtension } from '@kerf-js/core/extension'
+
+export default {
+  plugins: [kerf(), browserExtension({
+    manifest_version: 3, name: 'My extension', version: '1.0.0',
+    action: { default_popup: 'popup.html' },
+    options_ui: { page: 'settings.html', open_in_tab: true },
+  })],
+}
+```
+
+Create those HTML entries with local module scripts, run Vite build, then load the output directory unpacked. Put any already-built service worker, icons, and content scripts referenced by your manifest in Vite's public directory. The plugin adds no permissions. For an existing extension with its own manifest and bundler, pair `kerf()` with `extensionSurface({ entry, fileName: 'controls.js' })` instead; import that local ES module in the host.
